@@ -22,7 +22,7 @@ struct PanelView: View {
             .frame(maxHeight: size == .medium ? .infinity : nil)
             if size == .large {
                 History(cpu: monitor.history, gpu: monitor.gpuHistory).frame(height: 56)
-                AppTable(apps: AppUsageReader.top(monitor.topApps, count: 6, totalMemory: monitor.totalMemory))
+                AppTable(apps: AppUsageReader.top(monitor.topApps, count: 6, totalMemory: monitor.totalMemory), rowCount: 6)
             }
         }
         .padding(18)
@@ -44,7 +44,7 @@ struct TopAppsView: View {
     let monitor: Monitor
 
     var body: some View {
-        AppTable(apps: monitor.topApps)
+        AppTable(apps: monitor.topApps, rowCount: 10)
             .padding(18)
             .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
             .background(Color(nsColor: .windowBackgroundColor), in: .rect(cornerRadius: 24, style: .continuous))
@@ -109,8 +109,14 @@ private struct History: View {
 }
 
 /// One row per app, with the biggest value of each column in the color of its gauge.
+/// Gray bars stand in for the rows until the first values are there.
 private struct AppTable: View {
     let apps: [AppUsage]
+    let rowCount: Int
+
+    private var placeholders: [AppUsage] {
+        (0..<rowCount).map { AppUsage(name: "Loading app \($0)", cpu: 0, memory: 0) }
+    }
 
     var body: some View {
         let topCPU = apps.compactMap(\.cpu).max()
@@ -124,7 +130,7 @@ private struct AppTable: View {
                 Text("RAM").foregroundStyle(.green)
             }
             .fontWeight(.semibold)
-            ForEach(apps) { app in
+            ForEach(apps.isEmpty ? placeholders : apps) { app in
                 GridRow {
                     Text(app.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                     cell(app.cpu.map(share), isTop: app.cpu == topCPU, tint: .blue)
@@ -132,6 +138,7 @@ private struct AppTable: View {
                     cell(app.memory.map { "\(gigabytes($0)) GB" }, isTop: app.memory == topMemory, tint: .green)
                 }
             }
+            .redacted(reason: apps.isEmpty ? .placeholder : [])
         }
         .font(.system(size: 11))
         .monospacedDigit()
