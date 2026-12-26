@@ -45,3 +45,7 @@ To start it with your Mac, add it in System Settings > General > Login Items.
 ## Uninstall
 
 Quit LoadTrack from its menu, then move `/Applications/LoadTrack.app` to the Trash.
+
+## License
+
+[MIT](LICENSE)
