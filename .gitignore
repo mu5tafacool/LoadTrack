@@ -1,0 +1,4 @@
+.DS_Store
+build/
+LoadTrack.xcodeproj/
+App/Info.plist

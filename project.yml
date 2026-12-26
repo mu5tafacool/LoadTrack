@@ -1,0 +1,43 @@
+name: LoadTrack
+options:
+  deploymentTarget:
+    macOS: "14.0"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+targets:
+  # No sandbox: a sandboxed app cannot read the usage of other apps.
+  LoadTrack:
+    type: application
+    platform: macOS
+    sources: [Core, App]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mu5tafacool.LoadTrack
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        LSUIElement: true
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+  Tests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Core, Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.mu5tafacool.LoadTrack.Tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  LoadTrack:
+    build:
+      targets:
+        LoadTrack: [run, profile, analyze, archive]
+        Tests: [test]
+    test:
+      targets: [Tests]
