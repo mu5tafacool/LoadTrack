@@ -16,6 +16,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         defaults.register(defaults: ["showsPanel": true, "showsMenuBar": true])
+        // With both displays off there would be no way to reach the app.
+        if !showsPanel && !showsMenuBar { defaults.set(true, forKey: "showsMenuBar") }
         menu.delegate = self
         monitor.onUpdate = { [weak self] in self?.updateMenuBar() }
 
@@ -53,7 +55,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.panel = panel
             // Keep the top left corner in place when the size changes.
             let top = panel.frame.maxY
-            let view = NSHostingView(rootView: PanelView(monitor: monitor, size: size))
+            let view = PanelHostView(rootView: PanelView(monitor: monitor, size: size))
             view.menu = menu
             panel.contentView = view
             panel.setFrame(NSRect(x: panel.frame.minX, y: top - size.size.height, width: size.size.width, height: size.size.height), display: true)
@@ -77,8 +79,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         panel.isOpaque = false
         panel.backgroundColor = .clear
-        panel.isMovableByWindowBackground = true
-        if !panel.setFrameUsingName("Panel"), let screen = NSScreen.main?.visibleFrame {
+        // Back to the corner if the saved place is on a display that is gone.
+        let hasPlace = panel.setFrameUsingName("Panel") && NSScreen.screens.contains { $0.frame.intersects(panel.frame) }
+        if !hasPlace, let screen = NSScreen.main?.visibleFrame {
             panel.setFrameOrigin(NSPoint(x: screen.maxX - size.size.width - 20, y: screen.maxY - size.size.height - 20))
         }
         panel.setFrameAutosaveName("Panel")
