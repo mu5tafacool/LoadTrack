@@ -12,20 +12,29 @@ A small, light system monitor for macOS. It shows CPU, GPU and RAM use on the de
 - **Menu bar text** with the same three values. The panel and the menu bar text can be turned on and off separately.
 - **Light by design:** it updates every 5 seconds without animations, pauses while the display sleeps, and reads the app table only while it is visible.
 
-## Requirements
+## Lighter than Activity Monitor
 
-- macOS 14 or later. GPU use per app and the P/E split need Apple silicon.
-- To build it: Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`)
+Measured side by side on a Mac with an M4 chip and macOS 27, with the Large panel fully visible and the menu bar text on:
+
+| | CPU (share of one core) | Memory |
+|---|---|---|
+| **LoadTrack** | about 0.8% | 26 MB |
+| **Activity Monitor** | about 2.6% | 131 MB |
+
+That is about a third of the CPU and a fifth of the memory. Activity Monitor also shows far more detail, and the values vary with the Mac and what it is doing.
 
 ## Install
 
+Paste this into Terminal:
+
 ```bash
-git clone https://github.com/mu5tafacool/LoadTrack.git
-cd LoadTrack
-./scripts/install.sh
+git clone https://github.com/mu5tafacool/LoadTrack.git && ./LoadTrack/scripts/install.sh
 ```
 
-The script runs the tests, builds the app and puts it in `/Applications`, replacing an older copy.
+It builds the app in under a minute, puts it in `/Applications` (replacing an older copy) and opens it. You can delete the `LoadTrack` folder afterwards.
+
+- You need macOS 14 or later. GPU use per app and the P/E split need Apple silicon.
+- You do **not** need Xcode, only Apple's free Command Line Tools. If they are missing, macOS offers to install them. Accept, wait until it is done, and paste the command again.
 
 ## Use
 
@@ -41,6 +50,15 @@ To start it with your Mac, add it in System Settings > General > Login Items.
 - macOS does not let apps read the CPU and RAM use of system services such as WindowServer. The table shows "–" for them.
 - For the same reason the app is not sandboxed. It makes no network connections and stores only its own settings.
 - GPU values come from counters of the graphics driver that Apple does not document, so a macOS update could change them.
+
+## Development
+
+The tests need Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`):
+
+```bash
+xcodegen generate
+xcodebuild -project LoadTrack.xcodeproj -scheme LoadTrack -destination platform=macOS test
+```
 
 ## Uninstall
 

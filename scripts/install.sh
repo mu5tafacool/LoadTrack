@@ -1,26 +1,54 @@
 #!/bin/bash
-# Tests and builds LoadTrack, then installs it in /Applications.
+# Builds LoadTrack from source and installs it in /Applications.
+# Needs only Apple's Command Line Tools, not Xcode.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-command -v xcodegen >/dev/null || { echo "XcodeGen is missing. Install it with: brew install xcodegen"; exit 1; }
+if ! xcode-select -p >/dev/null 2>&1; then
+    xcode-select --install || true
+    echo "Apple's Command Line Tools are needed. Finish their installation, then run this again."
+    exit 1
+fi
 
 # Built outside the project, so no second copy of the app stays behind.
 build=$(mktemp -d)
 trap 'rm -rf "$build"' EXIT
+app="$build/LoadTrack.app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$build/AppIcon.iconset"
 
-xcodegen generate --quiet
-run() {
-    xcodebuild -project LoadTrack.xcodeproj -scheme LoadTrack -destination "platform=macOS,arch=$(uname -m)" \
-        -derivedDataPath "$build" "$@" >"$build/log.txt" 2>&1 || { grep -E "error:|FAILED" "$build/log.txt"; exit 1; }
-}
-echo "Testing..."
-run test
 echo "Building..."
-run -configuration Release build
+xcrun swiftc -O -swift-version 6 -module-name LoadTrack -target "$(uname -m)-apple-macos14.0" \
+    -o "$app/Contents/MacOS/LoadTrack" Core/*.swift App/*.swift
+
+icons=App/Assets.xcassets/AppIcon.appiconset
+for size in 16 32 128 256 512; do
+    cp "$icons/$size.png" "$build/AppIcon.iconset/icon_${size}x${size}.png"
+    cp "$icons/$((size * 2)).png" "$build/AppIcon.iconset/icon_${size}x${size}@2x.png"
+done
+iconutil --convert icns --output "$app/Contents/Resources/AppIcon.icns" "$build/AppIcon.iconset"
+
+version=$(sed -n 's/.*MARKETING_VERSION: "\(.*\)"/\1/p' project.yml)
+cat >"$app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleExecutable</key><string>LoadTrack</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundleIdentifier</key><string>com.mu5tafacool.LoadTrack</string>
+    <key>CFBundleName</key><string>LoadTrack</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>$version</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSUIElement</key><true/>
+</dict>
+</plist>
+PLIST
+codesign --force --sign - "$app"
 
 pkill -x LoadTrack && sleep 1 || true
 rm -rf /Applications/LoadTrack.app
-ditto "$build/Build/Products/Release/LoadTrack.app" /Applications/LoadTrack.app
+ditto "$app" /Applications/LoadTrack.app
 open /Applications/LoadTrack.app
 echo "Installed /Applications/LoadTrack.app"
