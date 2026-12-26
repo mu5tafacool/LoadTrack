@@ -22,7 +22,7 @@ struct PanelView: View {
             .frame(maxHeight: size == .medium ? .infinity : nil)
             if size == .large {
                 History(cpu: monitor.history, gpu: monitor.gpuHistory).frame(height: 56)
-                AppTable(apps: monitor.topApps)
+                AppTable(apps: AppUsageReader.top(monitor.topApps, count: 6, totalMemory: monitor.totalMemory))
             }
         }
         .padding(18)
@@ -35,6 +35,19 @@ struct PanelView: View {
     private var coreDetail: String {
         guard let cores = monitor.cores else { return "\(ProcessInfo.processInfo.activeProcessorCount) cores" }
         return "P \(percent(cores.performance))  E \(percent(cores.efficiency))"
+    }
+}
+
+/// Opens below the menu bar text, which already shows the totals, so this has only the apps.
+struct TopAppsView: View {
+    static let size = NSSize(width: 344, height: 230)
+    let monitor: Monitor
+
+    var body: some View {
+        AppTable(apps: monitor.topApps)
+            .padding(18)
+            .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
+            .background(Color(nsColor: .windowBackgroundColor), in: .rect(cornerRadius: 24, style: .continuous))
     }
 }
 

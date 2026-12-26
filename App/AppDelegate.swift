@@ -7,6 +7,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let menu = NSMenu()
     private var panel: NSPanel?
     private var statusItem: NSStatusItem?
+    /// The top apps below the menu bar text, while they are open.
+    private var popup: NSPanel?
+    private var outsideClicks: Any?
+    private var lastClick = Date.distantPast
     private var screenIsAsleep = false
 
     private let defaults = UserDefaults.standard
@@ -40,12 +44,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if showsMenuBar, statusItem == nil {
             let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
             item.button?.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular)
-            item.menu = menu
+            item.button?.target = self
+            item.button?.action = #selector(menuBarClicked)
+            item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
+            item.button?.toolTip = "Click for top apps, double-click for settings"
             // A fixed width: changing it makes macOS lay out the menu bar again.
             item.button?.title = menuTitle(cpu: 1, gpu: 1, memory: 1)
             item.length = ceil(item.button?.fittingSize.width ?? 130)
             statusItem = item
         } else if !showsMenuBar, let item = statusItem {
+            closePopup()
             NSStatusBar.system.removeStatusItem(item)
             statusItem = nil
         }
@@ -100,16 +108,78 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         "CPU \(percent(cpu))  GPU \(gpu.map(percent) ?? "–")  RAM \(percent(memory))"
     }
 
+    // MARK: Menu bar clicks
+
+    /// One click opens or closes the top apps, a double-click or right click opens the settings.
+    @objc private func menuBarClicked() {
+        let event = NSApp.currentEvent
+        let isRightClick = event?.type == .rightMouseDown || event?.modifierFlags.contains(.control) == true
+        // The first click acts at once, so there is no wait for a possible second one.
+        let isDoubleClick = Date.now.timeIntervalSince(lastClick) < NSEvent.doubleClickInterval
+        lastClick = isDoubleClick ? .distantPast : .now
+        if isRightClick || isDoubleClick {
+            closePopup()
+            openMenu()
+        } else if popup != nil {
+            closePopup()
+        } else {
+            openPopup()
+        }
+    }
+
+    private func openMenu() {
+        // With a menu set, a click opens it at the right place. Without one, clicks come to the app.
+        statusItem?.menu = menu
+        statusItem?.button?.performClick(nil)
+        statusItem?.menu = nil
+    }
+
+    private func openPopup() {
+        guard let anchor = statusItem?.button?.window, let screen = anchor.screen ?? NSScreen.main else { return }
+        let size = TopAppsView.size
+        let area = screen.visibleFrame
+        let x = max(area.minX + 8, min(anchor.frame.midX - size.width / 2, area.maxX - size.width - 8))
+        let popup = NSPanel(contentRect: NSRect(x: x, y: anchor.frame.minY - size.height - 6, width: size.width, height: size.height),
+                            styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        popup.isReleasedWhenClosed = false
+        popup.hidesOnDeactivate = false
+        popup.level = .popUpMenu
+        popup.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        popup.isOpaque = false
+        popup.backgroundColor = .clear
+        popup.contentView = NSHostingView(rootView: TopAppsView(monitor: monitor))
+        popup.orderFrontRegardless()
+        self.popup = popup
+
+        outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated {
+                // A click on the menu bar text is handled by `menuBarClicked`.
+                guard let self, self.statusItem?.button?.window?.frame.contains(NSEvent.mouseLocation) != true else { return }
+                self.closePopup()
+            }
+        }
+        updateActivity()
+    }
+
+    private func closePopup() {
+        guard let popup else { return }
+        popup.close()
+        self.popup = nil
+        if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
+        outsideClicks = nil
+        updateActivity()
+    }
+
     // MARK: Saving energy
 
     /// Reads nothing while nothing is visible, and the app list only while it is on screen.
     @objc private func updateActivity() {
         let panelIsVisible = panel?.occlusionState.contains(.visible) == true && !screenIsAsleep
-        monitor.readsApps = panelIsVisible && size == .large
+        monitor.readsApps = (panelIsVisible && size == .large) || popup != nil
         monitor.setRunning(panelIsVisible || (showsMenuBar && !screenIsAsleep))
     }
 
-    @objc private func screenSlept() { screenIsAsleep = true; updateActivity() }
+    @objc private func screenSlept() { screenIsAsleep = true; closePopup(); updateActivity() }
     @objc private func screenWoke() { screenIsAsleep = false; updateActivity() }
 
     // MARK: Menu

@@ -9,7 +9,7 @@ A small, light system monitor for macOS. It shows CPU, GPU and RAM use on the de
 - **Desktop panel** in two sizes. It sits behind your windows, and you can drag it anywhere.
   - **Medium:** CPU, GPU and RAM, plus the performance (P) and efficiency (E) cores.
   - **Large:** also a 5-minute graph and a table of the top apps by CPU, GPU and RAM.
-- **Menu bar text** with the same three values. The panel and the menu bar text can be turned on and off separately.
+- **Menu bar text** with the same three values. Click it to see the top 10 apps. The panel and the menu bar text can be turned on and off separately.
 - **Light by design:** it updates every 5 seconds without animations, pauses while the display sleeps, and reads the app table only while it is visible.
 
 ## Lighter than Activity Monitor
@@ -38,7 +38,10 @@ It builds the app in under a minute, puts it in `/Applications` (replacing an ol
 
 ## Use
 
-Click the text in the menu bar, or right-click the panel, to change the size, choose what is shown, or quit. If you turned both off, open LoadTrack again to bring the menu bar text back. There is no Dock icon.
+- **Click** the text in the menu bar to see the top 10 apps. Click again, or anywhere else, to close them.
+- **Double-click** (or right-click) the text, or right-click the panel, to open the settings.
+
+In the settings you can change the size, choose what is shown, and quit. If you turned both off, open LoadTrack again to bring the menu bar text back. There is no Dock icon.
 
 To start it with your Mac, add it in System Settings > General > Login Items.
 

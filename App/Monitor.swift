@@ -15,12 +15,22 @@ final class Monitor {
     private(set) var gpu: GPUUsage?
     /// Usage of the performance and efficiency cores; `nil` on Intel.
     private(set) var cores: (performance: Double, efficiency: Double)?
+    /// The 10 biggest users; the desktop panel shows 6 of them.
     private(set) var topApps: [AppUsage] = []
     let totalMemory = ProcessInfo.processInfo.physicalMemory
     var memory: Double { Double(usedMemory) / Double(totalMemory) }
 
     @ObservationIgnored var readsApps = false {
-        didSet { if readsApps != oldValue { apps = AppUsageReader(); if readsApps { _ = apps.read() } } }
+        didSet {
+            guard readsApps != oldValue else { return }
+            apps = AppUsageReader()
+            topApps = [] // Old values would look like current ones.
+            guard readsApps else { return }
+            _ = apps.read()
+            // While already running, the next regular update can be 5 seconds away.
+            guard timer != nil else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.updateApps() }
+        }
     }
     @ObservationIgnored var onUpdate: () -> Void = {}
     @ObservationIgnored private let system = SystemReader()
@@ -64,9 +74,12 @@ final class Monitor {
         lastCores = coreTicks
         gpuHistory = (gpuHistory + [gpu?.usage ?? 0]).suffix(Self.historyLength)
         history = (history + [cpu]).suffix(Self.historyLength)
-        if readsApps {
-            topApps = AppUsageReader.top(apps.read(), count: 6, totalMemory: totalMemory)
-        }
+        updateApps()
         onUpdate()
+    }
+
+    private func updateApps() {
+        guard readsApps else { return }
+        topApps = AppUsageReader.top(apps.read(), count: 10, totalMemory: totalMemory)
     }
 }
