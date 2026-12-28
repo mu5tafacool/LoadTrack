@@ -4,6 +4,8 @@ A small, light system monitor for macOS. It shows CPU, GPU and RAM use on the de
 
 ![LoadTrack in its Large and Medium sizes, with sample data](docs/preview.png)
 
+<img src="docs/menu-bar.png" width="384" alt="The menu bar values and the top 10 apps that open below them, with sample data">
+
 ## Features
 
 - **Desktop panel** in two sizes. It sits behind your windows, and you can drag it anywhere.
