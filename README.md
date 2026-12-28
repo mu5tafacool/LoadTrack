@@ -9,7 +9,7 @@ A small, light system monitor for macOS. It shows CPU, GPU and RAM use on the de
 - **Desktop panel** in two sizes. It sits behind your windows, and you can drag it anywhere.
   - **Medium:** CPU, GPU and RAM, plus the performance (P) and efficiency (E) cores.
   - **Large:** also a 5-minute graph and a table of the top apps by CPU, GPU and RAM.
-- **Menu bar text** with the same three values. Click it to see the top 10 apps. The panel and the menu bar text can be turned on and off separately.
+- **Menu bar text** with the same three values, stacked in one narrow column. Click it to see the top 10 apps. The panel and the menu bar text can be turned on and off separately.
 - **Light by design:** it updates every 5 seconds without animations, pauses while the display sleeps, and reads the app table only while it is visible.
 
 ## Lighter than Activity Monitor
@@ -18,10 +18,10 @@ Measured side by side on a Mac with an M4 chip and macOS 27, with the Large pane
 
 | | CPU (share of one core) | Memory |
 |---|---|---|
-| **LoadTrack** | about 0.8% | 26 MB |
-| **Activity Monitor** | about 2.6% | 131 MB |
+| **LoadTrack** | about 0.8% | about 40 MB |
+| **Activity Monitor** | about 2.6% | about 135 MB |
 
-That is about a third of the CPU and a fifth of the memory. Activity Monitor also shows far more detail, and the values vary with the Mac and what it is doing.
+That is about a third of the CPU and a third of the memory. LoadTrack's memory can briefly be higher after it starts or draws. Activity Monitor also shows far more detail, and the values vary with the Mac and what it is doing.
 
 ## Install
 

@@ -42,15 +42,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func applySettings() {
         if showsMenuBar, statusItem == nil {
-            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-            item.button?.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular)
+            let item = NSStatusBar.system.statusItem(withLength: MenuBarImage.width + 8)
             item.button?.target = self
             item.button?.action = #selector(menuBarClicked)
             item.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
             item.button?.toolTip = "Click for top apps, double-click for settings"
-            // A fixed width: changing it makes macOS lay out the menu bar again.
-            item.button?.title = menuTitle(cpu: 1, gpu: 1, memory: 1)
-            item.length = ceil(item.button?.fittingSize.width ?? 130)
             statusItem = item
         } else if !showsMenuBar, let item = statusItem {
             closePopup()
@@ -100,12 +96,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateMenuBar() {
         guard let button = statusItem?.button else { return }
-        let title = menuTitle(cpu: monitor.cpu, gpu: monitor.gpu?.usage, memory: monitor.memory)
-        if button.title != title { button.title = title }
-    }
-
-    private func menuTitle(cpu: Double, gpu: Double?, memory: Double) -> String {
-        "CPU \(percent(cpu))  GPU \(gpu.map(percent) ?? "–")  RAM \(percent(memory))"
+        let rows = [("CPU", percent(monitor.cpu)), ("GPU", monitor.gpu.map { percent($0.usage) } ?? "–"),
+                    ("RAM", percent(monitor.memory))]
+        // The menu bar is higher on displays with a notch.
+        let height = button.window?.frame.height ?? NSStatusBar.system.thickness
+        let label = rows.map { "\($0) \($1)" }.joined(separator: ", ")
+        guard label != button.accessibilityLabel() || height != button.image?.size.height else { return }
+        button.image = MenuBarImage.make(rows: rows, height: height)
+        button.setAccessibilityLabel(label)
     }
 
     // MARK: Menu bar clicks
