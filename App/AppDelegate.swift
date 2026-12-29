@@ -145,7 +145,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         popup.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         popup.isOpaque = false
         popup.backgroundColor = .clear
-        popup.contentView = NSHostingView(rootView: TopAppsView(monitor: monitor))
+        let view = TopAppsHostView(rootView: TopAppsView(monitor: monitor))
+        view.toolTip = "Click to open Activity Monitor"
+        view.onClick = { [weak self] in self?.openActivityMonitor() }
+        popup.contentView = view
+        popup.allowsToolTipsWhenApplicationIsInactive = true
         popup.orderFrontRegardless()
         self.popup = popup
 
@@ -157,6 +161,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         updateActivity()
+    }
+
+    private func openActivityMonitor() {
+        closePopup()
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.ActivityMonitor") else { return }
+        NSWorkspace.shared.openApplication(at: app, configuration: .init())
     }
 
     private func closePopup() {

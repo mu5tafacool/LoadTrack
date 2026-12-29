@@ -41,6 +41,7 @@ It builds the app in under a minute, puts it in `/Applications` (replacing an ol
 ## Use
 
 - **Click** the text in the menu bar to see the top 10 apps. Click again, or anywhere else, to close them.
+- **Click the list** of top apps to open Activity Monitor for more detail.
 - **Double-click** (or right-click) the text, or right-click the panel, to open the settings.
 
 In the settings you can change the size, choose what is shown, and quit. If you turned both off, open LoadTrack again to bring the menu bar text back. There is no Dock icon.
@@ -50,7 +51,7 @@ To start it with your Mac, add it in System Settings > General > Login Items.
 ## Good to know
 
 - LoadTrack is an app with its own panel, not a WidgetKit widget, so it is not in the macOS widget gallery. macOS limits how often widgets refresh, which is too rare for live values.
-- CPU values are a share of **all** cores. Activity Monitor uses one core as 100%, so its numbers per app are higher.
+- CPU values are a share of **all** cores. Activity Monitor uses one core as 100%, so its numbers per app are higher: on a Mac with 10 cores, 13% there is 1.3% here. It also lists every process on its own, while LoadTrack adds helper processes to their app.
 - Apple silicon shares one memory between CPU and GPU. The GB value under GPU is already part of RAM.
 - macOS does not let apps read the CPU and RAM use of system services such as WindowServer. The table shows "–" for them.
 - For the same reason the app is not sandboxed. It makes no network connections and stores only its own settings.
