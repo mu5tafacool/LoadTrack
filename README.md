@@ -47,7 +47,7 @@ It builds the app in under a minute, puts it in `/Applications` (replacing an ol
 
 To start the network total again, choose **Reset Network Usage** in the settings. There you can also change the size, choose what is shown, and quit. If you turned both off, open LoadTrack again to bring the menu bar text back. There is no Dock icon.
 
-To start it with your Mac, add it in System Settings > General > Login Items.
+To start it with your Mac, turn on **Open at Login** in the settings. It is off at first.
 
 ## Good to know
 
@@ -70,7 +70,7 @@ xcodebuild -project LoadTrack.xcodeproj -scheme LoadTrack -destination platform=
 
 ## Uninstall
 
-Quit LoadTrack from its menu, then move `/Applications/LoadTrack.app` to the Trash.
+Turn off **Open at Login** if you use it, quit LoadTrack from its menu, then move `/Applications/LoadTrack.app` to the Trash.
 
 ## License
 

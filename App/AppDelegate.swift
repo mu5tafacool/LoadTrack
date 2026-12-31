@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 
 @MainActor
@@ -204,6 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         add("Reset Network Usage", #selector(resetNetwork), isOn: false)
         menu.addItem(.separator())
+        add("Open at Login", #selector(toggleLogin), isOn: SMAppService.mainApp.status == .enabled)
         menu.addItem(withTitle: "Quit LoadTrack", action: #selector(NSApplication.terminate), keyEquivalent: "q")
     }
 
@@ -214,6 +216,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func resetNetwork() { monitor.resetNetwork() }
+    /// macOS keeps this setting, so it always matches System Settings.
+    @objc private func toggleLogin() {
+        let login = SMAppService.mainApp
+        do {
+            if login.status == .enabled { try login.unregister() } else { try login.register() }
+        } catch {
+            NSLog("Open at Login could not be changed: \(error.localizedDescription)")
+        }
+        // Once turned off in System Settings, it can only be turned on again there.
+        if login.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+    }
     @objc private func togglePanel() { set(!showsPanel, "showsPanel") }
     @objc private func toggleMenuBar() { set(!showsMenuBar, "showsMenuBar") }
     @objc private func useMedium() { set(PanelSize.medium.rawValue, "size") }
