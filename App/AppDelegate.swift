@@ -31,6 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         applySettings()
     }
 
+    func applicationWillTerminate(_ notification: Notification) { monitor.saveNetwork() }
+
     /// Opening the app again brings the menu back when both displays are turned off.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         defaults.set(true, forKey: "showsMenuBar")
@@ -180,7 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Saving energy
 
-    /// Reads nothing while nothing is visible, and the app list only while it is on screen.
+    /// Reads only the network counters while nothing is visible, and the app list only while it is on screen.
     @objc private func updateActivity() {
         let panelIsVisible = panel?.occlusionState.contains(.visible) == true && !screenIsAsleep
         monitor.readsApps = (panelIsVisible && size == .large) || popup != nil
@@ -200,6 +202,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add("Medium", #selector(useMedium), isOn: size == .medium)
         add("Large with Top Apps", #selector(useLarge), isOn: size == .large)
         menu.addItem(.separator())
+        add("Reset Network Usage", #selector(resetNetwork), isOn: false)
+        menu.addItem(.separator())
         menu.addItem(withTitle: "Quit LoadTrack", action: #selector(NSApplication.terminate), keyEquivalent: "q")
     }
 
@@ -209,6 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.state = isOn ? .on : .off
     }
 
+    @objc private func resetNetwork() { monitor.resetNetwork() }
     @objc private func togglePanel() { set(!showsPanel, "showsPanel") }
     @objc private func toggleMenuBar() { set(!showsMenuBar, "showsMenuBar") }
     @objc private func useMedium() { set(PanelSize.medium.rawValue, "size") }

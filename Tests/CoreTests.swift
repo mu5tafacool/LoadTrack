@@ -138,4 +138,32 @@ final class CoreTests: XCTestCase {
         let own = try XCTUnwrap(reader.read().first { $0.name == name })
         XCTAssertEqual(try XCTUnwrap(own.cpu) * Double(ProcessInfo.processInfo.activeProcessorCount), 1, accuracy: 0.4)
     }
+
+    func testNetworkCountersWrapAround() {
+        let start: [UInt16: NetworkReader.Counters] = [4: .init(received: .max - 9, sent: 100), 5: .init(received: 1, sent: 1)]
+        // Interface 5 is gone and 6 is new, so neither has a known difference.
+        let end: [UInt16: NetworkReader.Counters] = [4: .init(received: 10, sent: 150), 6: .init(received: 999, sent: 999)]
+        XCTAssertEqual(NetworkReader.bytes(from: start, to: end), NetworkBytes(received: 20, sent: 50))
+    }
+
+    func testNetworkUsageStartsAgainAtMidnight() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Istanbul"))
+        let midnight = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_800_000_000))
+        var usage = NetworkUsage()
+        usage.add(NetworkBytes(received: 5_000_000_000, sent: 1), at: midnight.addingTimeInterval(-10), calendar: calendar)
+        usage.add(NetworkBytes(received: 5_000_000_000, sent: 1), at: midnight.addingTimeInterval(-5), calendar: calendar)
+        XCTAssertEqual(usage.received, 10_000_000_000)
+        // The total survives being saved.
+        usage = try JSONDecoder().decode(NetworkUsage.self, from: JSONEncoder().encode(usage))
+        usage.add(NetworkBytes(received: 7, sent: 3), at: midnight.addingTimeInterval(-1), calendar: calendar)
+        XCTAssertEqual(usage.received, 10_000_000_007)
+        usage.add(NetworkBytes(received: 7, sent: 3), at: midnight.addingTimeInterval(1), calendar: calendar)
+        XCTAssertEqual(usage.received, 7)
+        XCTAssertEqual(usage.sent, 3)
+    }
+
+    func testNetworkHardwareIsFound() throws {
+        XCTAssertFalse(try XCTUnwrap(NetworkReader.counters()).isEmpty)
+    }
 }

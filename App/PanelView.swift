@@ -3,7 +3,7 @@ import SwiftUI
 enum PanelSize: String {
     case medium, large
 
-    var size: NSSize { NSSize(width: 344, height: self == .medium ? 164 : 344) }
+    var size: NSSize { NSSize(width: 344, height: self == .medium ? 164 : 368) }
 }
 
 struct PanelView: View {
@@ -23,6 +23,7 @@ struct PanelView: View {
             if size == .large {
                 History(cpu: monitor.history, gpu: monitor.gpuHistory).frame(height: 56)
                 AppTable(apps: AppUsageReader.top(monitor.topApps, count: 6, totalMemory: monitor.totalMemory), rowCount: 6)
+                NetworkLine(usage: monitor.network)
             }
         }
         .padding(18)
@@ -38,16 +39,19 @@ struct PanelView: View {
     }
 }
 
-/// Opens below the menu bar text, which already shows the totals, so this has only the apps.
+/// Opens below the menu bar text, which already shows the totals, so this has only the apps and the network.
 struct TopAppsView: View {
-    static let size = NSSize(width: 344, height: 230)
+    static let size = NSSize(width: 344, height: 254)
     let monitor: Monitor
 
     var body: some View {
-        AppTable(apps: monitor.topApps, rowCount: 10)
-            .padding(18)
-            .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
-            .background(Color(nsColor: .windowBackgroundColor), in: .rect(cornerRadius: 24, style: .continuous))
+        VStack(spacing: 10) {
+            AppTable(apps: monitor.topApps, rowCount: 10)
+            NetworkLine(usage: monitor.network)
+        }
+        .padding(18)
+        .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
+        .background(Color(nsColor: .windowBackgroundColor), in: .rect(cornerRadius: 24, style: .continuous))
     }
 }
 
@@ -105,6 +109,28 @@ private struct History: View {
         }
         .background(.quinary, in: .rect(cornerRadius: 6))
         .accessibilityLabel("CPU and GPU, last 5 minutes")
+    }
+}
+
+/// Received and sent bytes since midnight or the last reset.
+private struct NetworkLine: View {
+    let usage: NetworkUsage
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("Network today").foregroundStyle(.secondary).fontWeight(.semibold)
+            Spacer()
+            Text("↓ \(size(usage.received))").accessibilityLabel("\(size(usage.received)) received")
+            Text("↑ \(size(usage.sent))").accessibilityLabel("\(size(usage.sent)) sent")
+        }
+        .font(.system(size: 11))
+        .monospacedDigit()
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func size(_ bytes: UInt64) -> String {
+        Int64(clamping: bytes).formatted(.byteCount(style: .file, spellsOutZero: false))
     }
 }
 

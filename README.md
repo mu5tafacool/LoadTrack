@@ -1,18 +1,19 @@
 # LoadTrack
 
-A small, light system monitor for macOS. It shows CPU, GPU and RAM use on the desktop and in the menu bar, and which apps are using them.
+A small, light system monitor for macOS. It shows CPU, GPU and RAM use on the desktop and in the menu bar, which apps are using them, and how much network data you used today.
 
 ![LoadTrack in its Large and Medium sizes, with sample data](docs/preview.png)
 
-<img src="docs/menu-bar.png" width="384" alt="The menu bar values and the top 10 apps that open below them, with sample data">
+<img src="docs/menu-bar.png" width="384" alt="The menu bar values and the top 10 apps and network use that open below them, with sample data">
 
 ## Features
 
 - **Desktop panel** in two sizes. It sits behind your windows, and you can drag it anywhere.
   - **Medium:** CPU, GPU and RAM, plus the performance (P) and efficiency (E) cores.
-  - **Large:** also a 5-minute graph and a table of the top apps by CPU, GPU and RAM.
-- **Menu bar text** with the same three values, stacked in one narrow column. Click it to see the top 10 apps. The panel and the menu bar text can be turned on and off separately.
-- **Light by design:** it updates every 5 seconds without animations, pauses while the display sleeps, and reads the app table only while it is visible.
+  - **Large:** also a 5-minute graph and a table of the top apps by CPU, GPU and RAM, and today's network use.
+- **Menu bar text** with the same three values, stacked in one narrow column. Click it to see the top 10 apps and today's network use. The panel and the menu bar text can be turned on and off separately.
+- **Network today:** received (↓) and sent (↑) data, below the top apps. It starts again at midnight, or when you reset it.
+- **Light by design:** it updates every 5 seconds without animations, pauses while the display sleeps (only the network total is still counted), and reads the app table only while it is visible.
 
 ## Lighter than Activity Monitor
 
@@ -44,7 +45,7 @@ It builds the app in under a minute, puts it in `/Applications` (replacing an ol
 - **Click the list** of top apps to open Activity Monitor for more detail.
 - **Double-click** (or right-click) the text, or right-click the panel, to open the settings.
 
-In the settings you can change the size, choose what is shown, and quit. If you turned both off, open LoadTrack again to bring the menu bar text back. There is no Dock icon.
+To start the network total again, choose **Reset Network Usage** in the settings. There you can also change the size, choose what is shown, and quit. If you turned both off, open LoadTrack again to bring the menu bar text back. There is no Dock icon.
 
 To start it with your Mac, add it in System Settings > General > Login Items.
 
@@ -54,7 +55,8 @@ To start it with your Mac, add it in System Settings > General > Login Items.
 - CPU values are a share of **all** cores. Activity Monitor uses one core as 100%, so its numbers per app are higher: on a Mac with 10 cores, 13% there is 1.3% here. It also lists every process on its own, while LoadTrack adds helper processes to their app.
 - Apple silicon shares one memory between CPU and GPU. The GB value under GPU is already part of RAM.
 - macOS does not let apps read the CPU and RAM use of system services such as WindowServer. The table shows "–" for them.
-- For the same reason the app is not sandboxed. It makes no network connections and stores only its own settings.
+- **Network today** counts Wi-Fi and Ethernet traffic, including traffic inside your local network, and only while LoadTrack is running.
+- Because it reads the use of other apps, the app is not sandboxed. It makes no network connections and stores only its own settings and the network total of the day.
 - GPU values come from counters of the graphics driver that Apple does not document, so a macOS update could change them.
 
 ## Development
